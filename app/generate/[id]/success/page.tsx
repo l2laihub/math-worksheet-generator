@@ -1,8 +1,9 @@
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { prisma } from '@/lib/prisma';
+import { createClient } from '@/lib/supabase/server';
 
 interface SuccessPageProps {
   params: Promise<{ id: string }>;
@@ -11,10 +12,20 @@ interface SuccessPageProps {
 export default async function SuccessPage({ params }: SuccessPageProps) {
   const { id } = await params;
 
+  // Check authentication
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (!user) {
+    // Not authenticated - redirect to login with return URL
+    redirect(`/login?returnTo=/generate/${id}/success`);
+  }
+
   const generation = await prisma.generation.findUnique({
     where: { id },
     select: {
       id: true,
+      userId: true,
       status: true,
       gradeLevel: true,
       topic: true,
@@ -29,6 +40,11 @@ export default async function SuccessPage({ params }: SuccessPageProps) {
   });
 
   if (!generation) {
+    notFound();
+  }
+
+  // Verify the worksheet belongs to the authenticated user
+  if (generation.userId && generation.userId !== user.id) {
     notFound();
   }
 

@@ -180,6 +180,14 @@ export default function GeneratePage() {
 
       if (!response.ok) {
         const error = await response.json();
+
+        // Handle authentication error
+        if (response.status === 401) {
+          toast.error('Please sign in to generate worksheets');
+          router.push('/login?returnTo=/generate');
+          return;
+        }
+
         throw new Error(error.message || 'Failed to generate worksheet');
       }
 

@@ -7,6 +7,7 @@ import type { GenerateWorksheetRequest, GenerateWorksheetResponse } from '@/type
 import { generateWorksheetPDF } from '@/lib/pdf/generator';
 import { uploadPDF, generatePDFFileName } from '@/lib/storage/upload';
 import { prisma } from '@/lib/prisma';
+import { createClient } from '@/lib/supabase/server';
 
 // Validation schema
 const GenerateWorksheetSchema = z.object({
@@ -52,6 +53,20 @@ const anthropic = new Anthropic({
 
 export async function POST(request: NextRequest) {
   try {
+    // Check authentication
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+
+    if (!user) {
+      return NextResponse.json(
+        {
+          error: 'Authentication required',
+          message: 'You must be signed in to generate worksheets',
+        },
+        { status: 401 }
+      );
+    }
+
     // Parse and validate request body
     const body = await request.json();
     const validationResult = GenerateWorksheetSchema.safeParse(body);
@@ -67,9 +82,10 @@ export async function POST(request: NextRequest) {
     }
 
     const params = validationResult.data;
-    
+
     // Enhanced parameter logging
     console.log('[Generate] Received parameters:', JSON.stringify({
+      userId: user.id,
       gradeLevel: params.gradeLevel,
       topic: params.topic,
       difficulty: params.difficulty,
@@ -86,10 +102,11 @@ export async function POST(request: NextRequest) {
     // Generate unique ID for this generation
     const generationId = crypto.randomUUID();
 
-    // Create database record with status 'pending'
+    // Create database record with status 'pending' and associate with user
     await prisma.generation.create({
       data: {
         id: generationId,
+        userId: user.id,
         gradeLevel: params.gradeLevel,
         topic: params.topic,
         difficulty: params.difficulty,
