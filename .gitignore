@@ -49,3 +49,4 @@ temp/
 
 # Cost validation reports (keep for reference, but can be ignored if sensitive)
 # tests/cost-validation/cost-report-*.json
+*.tsbuildinfo
