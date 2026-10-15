@@ -196,8 +196,9 @@ async function processGenerationAsync(generationId: string, params: any) {
     console.log('[Generate] Calling Claude API...', { generationId });
     
     const message = await anthropic.messages.create({
-      model: 'claude-sonnet-4-20250514',
-      max_tokens: 4096,
+      model: 'claude-sonnet-5-5',
+      max_tokens: 16000, // Sonnet 5.5 thinks by default; thinking tokens count against this cap
+      output_config: { effort: 'low' }, // structured JSON output doesn't need deep reasoning
       messages: [
         {
           role: 'user',
